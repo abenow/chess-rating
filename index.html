@@ -64,6 +64,7 @@ button{cursor:pointer}
 .pd-r{display:flex;justify-content:space-between;font-size:14px;padding:3px 4px}
 .pd-r span{color:var(--muted)}
 .pd-share{display:block;width:100%;margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.pd-share:disabled{background:transparent;color:inherit;opacity:.6;border-color:currentColor;font-weight:400}
 </style>
 </head>
 <body>
@@ -373,6 +374,26 @@ async function renderPodium() {
   </div>`;
   PODIUM_FILE = await drawPodiumImage(top, rest, dates);
   document.getElementById('pdShare').onclick = sharePodium;
+  updateShareBtn();
+}
+
+// Ограничение: делиться можно 1 раз в сутки с одного телефона (у тренера на странице trener/ без ограничения)
+const IS_COACH = window.top !== window;
+const SHARE_KEY = 'pdShared:' + location.pathname;
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function sharedToday() {
+  if (IS_COACH) return false;
+  try { return localStorage.getItem(SHARE_KEY) === todayStr(); } catch (e) { return false; }
+}
+function markShared() {
+  if (IS_COACH) return;
+  try { localStorage.setItem(SHARE_KEY, todayStr()); } catch (e) {}
+  updateShareBtn();
+}
+function updateShareBtn() {
+  const b = document.getElementById('pdShare');
+  if (!b) return;
+  if (sharedToday()) { b.disabled = true; b.textContent = '✅ Сегодня уже отправлено — снова можно завтра'; }
 }
 
 function fitText(ctx, text, maxW, size, weight) {
@@ -419,15 +440,16 @@ function roundRect(x, l, t, w, h, r) {
 }
 
 async function sharePodium() {
-  if (!PODIUM_FILE) return;
+  if (!PODIUM_FILE || sharedToday()) return;
   const text = '🏆 Победители шахматной недели!';
   if (navigator.canShare && navigator.canShare({ files: [PODIUM_FILE] })) {
-    try { await navigator.share({ files: [PODIUM_FILE], text }); } catch (e) {}
+    try { await navigator.share({ files: [PODIUM_FILE], text }); markShared(); } catch (e) {}
     return;
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(PODIUM_FILE); a.download = PODIUM_FILE.name;
   document.body.appendChild(a); a.click(); a.remove();
+  markShared();
 }
 
 async function init() {
