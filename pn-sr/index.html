@@ -357,7 +357,7 @@ async function renderPodium() {
   let results;
   try { results = await loadQuiet(prev); } catch (e) { box.innerHTML = ''; return; }
   const ranked = results.filter(r => r.total > 0).sort((a, b) => b.total - a.total || b.games - a.games || a.name.localeCompare(b.name));
-  const dates = `${shortDate(prev.from)} – ${shortDate(prev.to)}`;
+  const dates = `${shortDate(prev.from)} – ${shortDate(prev.to - 60000)}`;
   if (!ranked.length) {
     box.innerHTML = `<div class="pd-box"><h2>🏆 Победители прошлой недели</h2><div class="pd-sub">${dates}</div><div class="pd-load">На прошлой неделе очков никто не набрал</div></div>`;
     return;
@@ -389,7 +389,7 @@ function drawPodiumImage(top, rest, dates) {
   x.strokeStyle = '#c9a227'; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.fillStyle = '#1d1d1f'; fitText(x, '🏆 Победители недели', W - 120, 72, 800); x.fillText('🏆 Победители недели', W / 2, 130);
-  const group = (CFG.title || '').replace(/^Рейтинг\s+/i, '');
+  const group = (CFG.title || '').replace(/^Рейтинг\s+группы\s+/i, 'Группа ');
   x.fillStyle = '#6b6b70'; fitText(x, `${group} · ${dates}`, W - 120, 40, 500); x.fillText(`${group} · ${dates}`, W / 2, 195);
   const cols = [{ r: top[1], i: 1, cx: 200, h: 230, col: '#9aa0a6' }, { r: top[0], i: 0, cx: 540, h: 330, col: '#c9a227' }, { r: top[2], i: 2, cx: 880, h: 170, col: '#b0703c' }];
   const base = 900, bw = 300;
@@ -447,7 +447,7 @@ async function init() {
   PERIODS = buildPeriods(Date.now());
   const sel = document.getElementById('periodSel');
   sel.innerHTML = PERIODS.map((p, i) =>
-    `<option value="${i}">${i === 0 ? 'Эта неделя: ' : ''}${fmt(p.from).slice(0, 8)} – ${fmt(p.to).slice(0, 8)}</option>`).join('');
+    `<option value="${i}">${i === 0 ? 'Эта неделя: ' : ''}${fmt(p.from).slice(0, 8)} – ${fmt(p.to - 60000).slice(0, 8)}</option>`).join('');
   sel.onchange = () => run(false);
   document.getElementById('reload').onclick = () => run(true);
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
