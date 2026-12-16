@@ -57,6 +57,7 @@ button{cursor:pointer}
 .pd-col{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pd-av{position:relative;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .pd-p1 .pd-av{width:64px;height:64px;font-size:27px}
+.pd-medal{font-size:40px;line-height:1}.pd-p1 .pd-medal{font-size:50px}
 .pd-av i{position:absolute;right:-8px;bottom:-6px;font-style:normal;font-size:22px;line-height:1}
 .pd-p1 .pd-av{background:linear-gradient(145deg,#f7d96a,#c9a227)}.pd-p2 .pd-av{background:linear-gradient(145deg,#dfe3e8,#8e959c)}.pd-p3 .pd-av{background:linear-gradient(145deg,#e7ad7e,#a5652f)}
 .pd-nm{font-weight:700;font-size:15px;margin-top:8px;overflow-wrap:anywhere;line-height:1.2}
@@ -373,7 +374,7 @@ async function renderPodium() {
     return;
   }
   const top = ranked.slice(0, 3), rest = ranked.slice(3);
-  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><div class="pd-av">${esc(r.name.trim().charAt(0).toUpperCase())}<i>${['🥇', '🥈', '🥉'][i]}</i></div><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
+  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><div class="pd-medal">${['🥇', '🥈', '🥉'][i]}</div><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
   box.innerHTML = `<div class="pd-box">
     <h2>🏆 Победители прошлой недели</h2>
     <div class="pd-sub">${dates}</div>
@@ -445,14 +446,8 @@ async function drawPodiumImage(top, rest, dates) {
     x.beginPath(); x.arc(k.cx - pw / 2 + 26, yTop - 48, 26, Math.PI / 2, Math.PI * 1.5); x.arc(k.cx + pw / 2 - 26, yTop - 48, 26, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill(); x.stroke();
     x.fillStyle = '#55555a'; x.fillText(pt, k.cx, yTop - 36);
     x.fillStyle = '#1d1d1f'; fitText(x, k.r.name, bw + 10, k.i === 0 ? 54 : 48, 800); x.fillText(k.r.name, k.cx, yTop - 100);
-    // кружок с буквой и медалью
-    const ay = yTop - 175 - k.av;
-    x.save(); x.shadowColor = 'rgba(0,0,0,.2)'; x.shadowBlur = 14; x.shadowOffsetY = 4;
-    const ag = x.createLinearGradient(k.cx - k.av, ay - k.av, k.cx + k.av, ay + k.av); ag.addColorStop(0, k.c1); ag.addColorStop(1, k.c2);
-    x.beginPath(); x.arc(k.cx, ay, k.av, 0, Math.PI * 2); x.fillStyle = ag; x.fill(); x.restore();
-    x.lineWidth = 7; x.strokeStyle = '#fff'; x.beginPath(); x.arc(k.cx, ay, k.av, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#fff'; x.font = `800 ${Math.round(k.av * 0.95)}px ${FONT}`; x.fillText(k.r.name.trim().charAt(0).toUpperCase(), k.cx, ay + k.av * 0.34);
-    x.font = `${Math.round(k.av * 0.75)}px ${EMOJI}`; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx + k.av * 0.78, ay + k.av * 1.05);
+    // медаль
+    x.font = `${k.i === 0 ? 120 : 100}px ${EMOJI}`; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 170);
   }
   // пол
   const fg = x.createLinearGradient(0, base, 0, base + 26); fg.addColorStop(0, '#7a6a3a'); fg.addColorStop(1, '#5b4d25');
