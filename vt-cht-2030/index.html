@@ -48,21 +48,23 @@ button{cursor:pointer}
 .rules h3{margin:0 0 6px;font-size:14px;color:var(--text)}
 .rules ul{margin:0;padding-left:18px}
 .loading{color:var(--muted);padding:20px 0;text-align:center}
-.pd-box{background:linear-gradient(180deg,#fff5cf,var(--card) 60%);border:1px solid var(--gold);border-radius:16px;padding:14px 12px 12px;margin:14px 0 4px}
-@media (prefers-color-scheme:dark){.pd-box{background:linear-gradient(180deg,#3a3218,var(--card) 60%)}}
-.pd-box h2{margin:0;font-size:18px;text-align:center}
-.pd-sub{color:var(--muted);font-size:13px;text-align:center;margin:2px 0 12px}
-.pd-load{color:var(--muted);font-size:13px;text-align:center;padding:10px 0}
-.pd-podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+.pd-box{background:radial-gradient(ellipse at 50% 30%,#2e2d2a 0%,#161616 70%);color:#e6e6e6;border-radius:16px;padding:16px 10px 14px;margin:14px 0 4px;border:1px solid #2a2a2a}
+.pd-box h2{margin:0;font-size:22px;font-weight:300;text-align:center;color:#d0d0d0;letter-spacing:.3px}
+.pd-sub{color:#8d8d8d;font-size:13px;text-align:center;margin:2px 0 10px}
+.pd-load{color:#9a9a9a;font-size:13px;text-align:center;padding:10px 0}
+.pd-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:end}
 .pd-col{text-align:center;min-width:0}
-.pd-medal{font-size:28px;line-height:1}
-.pd-nm{font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
-.pd-sc{font-size:12px;color:var(--muted);margin-bottom:6px}
-.pd-bar{border-radius:10px 10px 4px 4px;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}
-.pd-p1 .pd-bar{height:84px;background:var(--gold)}.pd-p2 .pd-bar{height:60px;background:var(--silver)}.pd-p3 .pd-bar{height:44px;background:var(--bronze)}
-.pd-rest{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
-.pd-r{display:flex;justify-content:space-between;font-size:14px;padding:3px 4px}
-.pd-r span{color:var(--muted)}
+.pd-cup{display:block;margin:0 auto}
+.pd-p1 .pd-cup{width:100%;max-width:190px}.pd-p2 .pd-cup{width:82%;max-width:140px}.pd-p3 .pd-cup{width:72%;max-width:120px}
+.pd-p2,.pd-p3{padding-bottom:14px}
+.pd-nm{font-weight:700;font-size:15px;color:#dcdcdc;margin:4px 0 6px;overflow-wrap:anywhere}
+.pd-p1 .pd-nm{font-size:18px}
+.pd-st{display:grid;grid-template-columns:1fr auto;gap:1px 6px;font-size:12px;text-align:left;padding:0 2px}
+.pd-p1 .pd-st{font-size:13px}
+.pd-st span{color:#a3a3a3}.pd-st b{color:#e0e0e0;text-align:right}
+.pd-rest{margin-top:12px;border-top:1px solid #333;padding-top:6px}
+.pd-r{display:flex;justify-content:space-between;font-size:14px;padding:3px 6px;color:#dcdcdc}
+.pd-r span{color:#a3a3a3}
 .pd-share{display:block;width:100%;margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
 .pd-share:disabled{background:transparent;color:inherit;opacity:.6;border-color:currentColor;font-weight:400}
 </style>
@@ -350,6 +352,42 @@ async function loadQuiet(p) {
   return results;
 }
 
+// Кубок (своя отрисовка, SVG): place 0 — золото с ветвями, 1 — серебро, 2 — бронза
+const CUP_COLORS = [
+  { main: '#f7c331', dark: '#e9a21b', light: '#ffe08a', rim: '#ffd95a' },
+  { main: '#d4cdbd', dark: '#b9b09c', light: '#eeeae0', rim: '#e6e1d5' },
+  { main: '#f2733b', dark: '#d9582a', light: '#ffa77a', rim: '#ff9466' }
+];
+function cupSvg(place) {
+  const c = CUP_COLORS[place];
+  const leaf = (x, y, a) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="6" transform="rotate(${a} ${x} ${y})" fill="#2fbf5b"/>`;
+  const laurel = place !== 0 ? '' : `<g>
+    <path d="M28 70 C10 120 30 170 78 190" stroke="#2fbf5b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M172 70 C190 120 170 170 122 190" stroke="#2fbf5b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    ${leaf(14, 92, -70)}${leaf(12, 122, -85)}${leaf(20, 150, -110)}${leaf(36, 172, -135)}${leaf(56, 186, -160)}
+    ${leaf(186, 92, 70)}${leaf(188, 122, 85)}${leaf(180, 150, 110)}${leaf(164, 172, 135)}${leaf(144, 186, 160)}
+    ${leaf(30, 64, -40)}${leaf(170, 64, 40)}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 220 250" width="220" height="250">
+  ${laurel}
+  <path d="M52 42 C20 40 18 92 62 104" stroke="${c.main}" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M148 42 C180 40 182 92 138 104" stroke="${c.dark}" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M48 26 H152 V70 C152 118 128 142 100 145 C72 142 48 118 48 70 Z" fill="${c.main}"/>
+  <path d="M100 26 H152 V70 C152 118 128 142 100 145 Z" fill="${c.dark}" opacity=".55"/>
+  <rect x="40" y="16" width="120" height="16" rx="8" fill="${c.rim}"/>
+  <circle cx="68" cy="50" r="8" fill="${c.light}" opacity=".9"/><circle cx="64" cy="68" r="4" fill="${c.light}" opacity=".9"/>
+  <text x="100" y="104" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="46" fill="#fff" opacity=".85">${place + 1}</text>
+  <path d="M90 144 H110 L106 176 H94 Z" fill="${c.dark}"/>
+  <rect x="80" y="174" width="40" height="10" rx="5" fill="${c.main}"/>
+  <rect x="64" y="184" width="72" height="40" rx="8" fill="#7a4a2e"/>
+  <rect x="64" y="184" width="72" height="8" rx="4" fill="#8f5a3a"/>
+  <rect x="82" y="198" width="36" height="12" rx="6" fill="${c.rim}"/>
+  <rect x="56" y="222" width="88" height="12" rx="5" fill="#5e3820"/>
+</svg>`;
+}
+const winPct = r => r.games ? Math.round(r.win / r.games * 100) + '%' : '—';
+const podStats = r => [['Очки', num(r.total)], ['Партий', String(r.games || 0)], ['Победы', winPct(r)], ['Задачи', String(r.puzzles || 0)]];
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
 async function renderPodium() {
   const box = document.getElementById('podium');
   if (!box || PERIODS.length < 2) return;
@@ -360,13 +398,13 @@ async function renderPodium() {
   const ranked = results.filter(r => r.total > 0).sort((a, b) => b.total - a.total || b.games - a.games || a.name.localeCompare(b.name));
   const dates = `${shortDate(prev.from)} – ${shortDate(prev.to - 60000)}`;
   if (!ranked.length) {
-    box.innerHTML = `<div class="pd-box"><h2>🏆 Победители прошлой недели</h2><div class="pd-sub">${dates}</div><div class="pd-load">На прошлой неделе очков никто не набрал</div></div>`;
+    box.innerHTML = `<div class="pd-box"><h2>Победители прошлой недели</h2><div class="pd-sub">${dates}</div><div class="pd-load">На прошлой неделе очков никто не набрал</div></div>`;
     return;
   }
   const top = ranked.slice(0, 3), rest = ranked.slice(3);
-  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><div class="pd-medal">${['🥇', '🥈', '🥉'][i]}</div><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
+  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><img class="pd-cup" alt="${i + 1} место" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(cupSvg(i))}"><div class="pd-nm">${esc(r.name)}</div><div class="pd-st">${podStats(r).map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div></div>` : '<div class="pd-col"></div>';
   box.innerHTML = `<div class="pd-box">
-    <h2>🏆 Победители прошлой недели</h2>
+    <h2>Победители прошлой недели</h2>
     <div class="pd-sub">${dates}</div>
     <div class="pd-podium">${col(top[1], 1)}${col(top[0], 0)}${col(top[2], 2)}</div>
     ${rest.length ? `<div class="pd-rest">${rest.map((r, i) => `<div class="pd-r"><b>${i + 4}. ${esc(r.name)}</b><span>${ptsText(r.total)}</span></div>`).join('')}</div>` : ''}
@@ -401,34 +439,40 @@ function fitText(ctx, text, maxW, size, weight) {
   do { ctx.font = `${weight} ${s}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; s -= 2; } while (ctx.measureText(text).width > maxW && s > 16);
 }
 
-function drawPodiumImage(top, rest, dates) {
-  const W = 1080, restH = Math.min(rest.length, 7) * 64, H = 1000 + (rest.length ? restH + 60 : 0);
+async function drawPodiumImage(top, rest, dates) {
+  const FONT = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const W = 1080, nRest = Math.min(rest.length, 7), baseH = 1090, H = baseH + (nRest ? nRest * 62 + 70 : 0);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fff5cf'); g.addColorStop(0.55, '#ffffff'); g.addColorStop(1, '#ffffff');
+  const g = x.createRadialGradient(W / 2, 330, 40, W / 2, 400, 820); g.addColorStop(0, '#34332f'); g.addColorStop(1, '#121212');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = '#c9a227'; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  x.fillStyle = '#1d1d1f'; fitText(x, '🏆 Победители недели', W - 120, 72, 800); x.fillText('🏆 Победители недели', W / 2, 130);
+  x.fillStyle = '#d2d2d2'; fitText(x, 'Победители недели', W - 120, 76, 300); x.fillText('Победители недели', W / 2, 120);
   const group = (CFG.title || '').replace(/^Рейтинг\s+группы\s+/i, 'Группа ');
-  x.fillStyle = '#6b6b70'; fitText(x, `${group} · ${dates}`, W - 120, 40, 500); x.fillText(`${group} · ${dates}`, W / 2, 195);
-  const cols = [{ r: top[1], i: 1, cx: 200, h: 230, col: '#9aa0a6' }, { r: top[0], i: 0, cx: 540, h: 330, col: '#c9a227' }, { r: top[2], i: 2, cx: 880, h: 170, col: '#b0703c' }];
-  const base = 900, bw = 300;
+  x.fillStyle = '#8d8d8d'; fitText(x, `${group} · ${dates}`, W - 120, 36, 400); x.fillText(`${group} · ${dates}`, W / 2, 178);
+  const cols = [
+    { r: top[1], i: 1, cx: 190, w: 250, bottom: 770, fs: 32 },
+    { r: top[0], i: 0, cx: 540, w: 380, bottom: 720, fs: 36 },
+    { r: top[2], i: 2, cx: 890, w: 215, bottom: 770, fs: 32 }
+  ];
   for (const k of cols) {
     if (!k.r) continue;
-    const yTop = base - k.h;
-    x.fillStyle = k.col; roundRect(x, k.cx - bw / 2, yTop, bw, k.h, 22); x.fill();
-    x.fillStyle = '#fff'; x.font = '800 110px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(String(k.i + 1), k.cx, yTop + k.h / 2 + 40);
-    x.font = '90px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 175);
-    x.fillStyle = '#1d1d1f'; fitText(x, k.r.name, bw + 20, 54, 800); x.fillText(k.r.name, k.cx, yTop - 95);
-    x.fillStyle = '#6b6b70'; x.font = '500 38px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(ptsText(k.r.total), k.cx, yTop - 40);
+    const h = k.w * 250 / 220;
+    try { const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cupSvg(k.i))); x.drawImage(img, k.cx - k.w / 2, k.bottom - h, k.w, h); } catch (e) {}
+    x.textAlign = 'center'; x.fillStyle = '#dedede'; fitText(x, k.r.name, 320, k.i === 0 ? 52 : 44, 700); x.fillText(k.r.name, k.cx, k.bottom + 62);
+    podStats(k.r).forEach(([lab, val], j) => {
+      const y = k.bottom + 122 + j * k.fs * 1.4;
+      x.textAlign = 'left'; x.fillStyle = '#a3a3a3'; x.font = `400 ${k.fs}px ${FONT}`; x.fillText(lab, k.cx - 150, y);
+      x.textAlign = 'right'; x.fillStyle = '#e2e2e2'; x.font = `700 ${k.fs}px ${FONT}`; x.fillText(val, k.cx + 150, y);
+    });
   }
-  if (rest.length) {
-    x.strokeStyle = '#e6e4dd'; x.lineWidth = 3; x.beginPath(); x.moveTo(80, base + 40); x.lineTo(W - 80, base + 40); x.stroke();
+  if (nRest) {
+    const y0 = baseH;
+    x.strokeStyle = '#3a3a3a'; x.lineWidth = 3; x.beginPath(); x.moveTo(90, y0); x.lineTo(W - 90, y0); x.stroke();
     rest.slice(0, 7).forEach((r, i) => {
-      const y = base + 105 + i * 64;
-      x.textAlign = 'left'; x.fillStyle = '#1d1d1f'; x.font = '700 40px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(`${i + 4}. ${r.name}`, 100, y);
-      x.textAlign = 'right'; x.fillStyle = '#6b6b70'; x.font = '500 38px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(ptsText(r.total), W - 100, y);
+      const y = y0 + 62 + i * 62;
+      x.textAlign = 'left'; x.fillStyle = '#dedede'; x.font = `700 38px ${FONT}`; x.fillText(`${i + 4}. ${r.name}`, 100, y);
+      x.textAlign = 'right'; x.fillStyle = '#a3a3a3'; x.font = `400 36px ${FONT}`; x.fillText(ptsText(r.total), W - 100, y);
     });
   }
   return new Promise(res => c.toBlob(b => res(new File([b], 'pobediteli-nedeli.png', { type: 'image/png' })), 'image/png'));
