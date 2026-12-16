@@ -48,12 +48,29 @@ button{cursor:pointer}
 .rules h3{margin:0 0 6px;font-size:14px;color:var(--text)}
 .rules ul{margin:0;padding-left:18px}
 .loading{color:var(--muted);padding:20px 0;text-align:center}
+.pd-box{background:linear-gradient(180deg,#fff5cf,var(--card) 60%);border:1px solid var(--gold);border-radius:16px;padding:14px 12px 12px;margin:14px 0 4px}
+@media (prefers-color-scheme:dark){.pd-box{background:linear-gradient(180deg,#3a3218,var(--card) 60%)}}
+.pd-box h2{margin:0;font-size:18px;text-align:center}
+.pd-sub{color:var(--muted);font-size:13px;text-align:center;margin:2px 0 12px}
+.pd-load{color:var(--muted);font-size:13px;text-align:center;padding:10px 0}
+.pd-podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+.pd-col{text-align:center;min-width:0}
+.pd-medal{font-size:28px;line-height:1}
+.pd-nm{font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+.pd-sc{font-size:12px;color:var(--muted);margin-bottom:6px}
+.pd-bar{border-radius:10px 10px 4px 4px;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}
+.pd-p1 .pd-bar{height:84px;background:var(--gold)}.pd-p2 .pd-bar{height:60px;background:var(--silver)}.pd-p3 .pd-bar{height:44px;background:var(--bronze)}
+.pd-rest{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.pd-r{display:flex;justify-content:space-between;font-size:14px;padding:3px 4px}
+.pd-r span{color:var(--muted)}
+.pd-share{display:block;width:100%;margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 id="title">Рейтинг группы</h1>
   <div class="sub" id="updated">Загрузка…</div>
+  <div id="podium"></div>
 
   <div class="bar">
     <select id="periodSel" aria-label="Период"></select>
@@ -304,6 +321,115 @@ function left(ms) {
   return h >= 24 ? `${Math.floor(h / 24)} д ${h % 24} ч` : `${h} ч ${m} мин`;
 }
 
+// ----- Пьедестал прошлой недели -----
+const ptsWord = x => {
+  if (Math.round(x) !== x) return 'очка';
+  const m10 = x % 10, m100 = x % 100;
+  return (m10 === 1 && m100 !== 11) ? 'очко' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'очка' : 'очков';
+};
+const ptsText = x => `${num(x)} ${ptsWord(x)}`;
+const shortDate = ms => fmt(ms).slice(0, 8);
+let PODIUM_FILE = null;
+
+async function loadQuiet(p) {
+  const key = `pd:${p.from}:${p.to}:${CFG.students.map(x => x.lichess + x.chesscom).join()}`;
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || 'null');
+    if (c && c.results) return c.results;
+  } catch (e) {}
+  const results = [];
+  for (const s of CFG.students) {
+    results.push(await loadStudent(s, p));
+    await new Promise(r => setTimeout(r, 300));
+  }
+  // прошлая неделя уже не меняется — можно хранить долго (только если всё загрузилось без ошибок)
+  if (!results.some(r => r.errors.length)) {
+    try { localStorage.setItem(key, JSON.stringify({ results })); } catch (e) {}
+  }
+  return results;
+}
+
+async function renderPodium() {
+  const box = document.getElementById('podium');
+  if (!box || PERIODS.length < 2) return;
+  const prev = PERIODS[1];
+  box.innerHTML = '<div class="pd-box"><div class="pd-load">Загружаю победителей прошлой недели…</div></div>';
+  let results;
+  try { results = await loadQuiet(prev); } catch (e) { box.innerHTML = ''; return; }
+  const ranked = results.filter(r => r.total > 0).sort((a, b) => b.total - a.total || b.games - a.games || a.name.localeCompare(b.name));
+  const dates = `${shortDate(prev.from)} – ${shortDate(prev.to)}`;
+  if (!ranked.length) {
+    box.innerHTML = `<div class="pd-box"><h2>🏆 Победители прошлой недели</h2><div class="pd-sub">${dates}</div><div class="pd-load">На прошлой неделе очков никто не набрал</div></div>`;
+    return;
+  }
+  const top = ranked.slice(0, 3), rest = ranked.slice(3);
+  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><div class="pd-medal">${['🥇', '🥈', '🥉'][i]}</div><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
+  box.innerHTML = `<div class="pd-box">
+    <h2>🏆 Победители прошлой недели</h2>
+    <div class="pd-sub">${dates}</div>
+    <div class="pd-podium">${col(top[1], 1)}${col(top[0], 0)}${col(top[2], 2)}</div>
+    ${rest.length ? `<div class="pd-rest">${rest.map((r, i) => `<div class="pd-r"><b>${i + 4}. ${esc(r.name)}</b><span>${ptsText(r.total)}</span></div>`).join('')}</div>` : ''}
+    <button class="pd-share" id="pdShare">📤 Поделиться результатами</button>
+  </div>`;
+  PODIUM_FILE = await drawPodiumImage(top, rest, dates);
+  document.getElementById('pdShare').onclick = sharePodium;
+}
+
+function fitText(ctx, text, maxW, size, weight) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; s -= 2; } while (ctx.measureText(text).width > maxW && s > 16);
+}
+
+function drawPodiumImage(top, rest, dates) {
+  const W = 1080, restH = Math.min(rest.length, 7) * 64, H = 1000 + (rest.length ? restH + 60 : 0);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fff5cf'); g.addColorStop(0.55, '#ffffff'); g.addColorStop(1, '#ffffff');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#c9a227'; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#1d1d1f'; fitText(x, '🏆 Победители недели', W - 120, 72, 800); x.fillText('🏆 Победители недели', W / 2, 130);
+  const group = (CFG.title || '').replace(/^Рейтинг\s+/i, '');
+  x.fillStyle = '#6b6b70'; fitText(x, `${group} · ${dates}`, W - 120, 40, 500); x.fillText(`${group} · ${dates}`, W / 2, 195);
+  const cols = [{ r: top[1], i: 1, cx: 200, h: 230, col: '#9aa0a6' }, { r: top[0], i: 0, cx: 540, h: 330, col: '#c9a227' }, { r: top[2], i: 2, cx: 880, h: 170, col: '#b0703c' }];
+  const base = 900, bw = 300;
+  for (const k of cols) {
+    if (!k.r) continue;
+    const yTop = base - k.h;
+    x.fillStyle = k.col; roundRect(x, k.cx - bw / 2, yTop, bw, k.h, 22); x.fill();
+    x.fillStyle = '#fff'; x.font = '800 110px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(String(k.i + 1), k.cx, yTop + k.h / 2 + 40);
+    x.font = '90px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 175);
+    x.fillStyle = '#1d1d1f'; fitText(x, k.r.name, bw + 20, 54, 800); x.fillText(k.r.name, k.cx, yTop - 95);
+    x.fillStyle = '#6b6b70'; x.font = '500 38px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(ptsText(k.r.total), k.cx, yTop - 40);
+  }
+  if (rest.length) {
+    x.strokeStyle = '#e6e4dd'; x.lineWidth = 3; x.beginPath(); x.moveTo(80, base + 40); x.lineTo(W - 80, base + 40); x.stroke();
+    rest.slice(0, 7).forEach((r, i) => {
+      const y = base + 105 + i * 64;
+      x.textAlign = 'left'; x.fillStyle = '#1d1d1f'; x.font = '700 40px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(`${i + 4}. ${r.name}`, 100, y);
+      x.textAlign = 'right'; x.fillStyle = '#6b6b70'; x.font = '500 38px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; x.fillText(ptsText(r.total), W - 100, y);
+    });
+  }
+  return new Promise(res => c.toBlob(b => res(new File([b], 'pobediteli-nedeli.png', { type: 'image/png' })), 'image/png'));
+}
+
+function roundRect(x, l, t, w, h, r) {
+  x.beginPath(); x.moveTo(l + r, t); x.lineTo(l + w - r, t); x.quadraticCurveTo(l + w, t, l + w, t + r);
+  x.lineTo(l + w, t + h); x.lineTo(l, t + h); x.lineTo(l, t + r); x.quadraticCurveTo(l, t, l + r, t); x.closePath();
+}
+
+async function sharePodium() {
+  if (!PODIUM_FILE) return;
+  const text = '🏆 Победители шахматной недели!';
+  if (navigator.canShare && navigator.canShare({ files: [PODIUM_FILE] })) {
+    try { await navigator.share({ files: [PODIUM_FILE], text }); } catch (e) {}
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(PODIUM_FILE); a.download = PODIUM_FILE.name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
 async function init() {
   try {
     CFG = await (await fetch('students.json?' + Date.now())).json();
@@ -329,7 +455,7 @@ async function init() {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     render();
   });
-  run(false);
+  run(false).then(() => renderPodium());
 }
 init();
 </script>
