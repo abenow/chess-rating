@@ -57,7 +57,7 @@ button{cursor:pointer}
 .pd-col{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pd-av{position:relative;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .pd-p1 .pd-av{width:64px;height:64px;font-size:27px}
-.pd-medal{font-size:46px;line-height:1}.pd-p1 .pd-medal{font-size:58px}
+.pd-medal{display:block;width:40px;height:53px;margin:0 auto}.pd-p1 .pd-medal{width:50px;height:66px}
 .pd-av i{position:absolute;right:-8px;bottom:-6px;font-style:normal;font-size:22px;line-height:1}
 .pd-p1 .pd-av{background:linear-gradient(145deg,#f7d96a,#c9a227)}.pd-p2 .pd-av{background:linear-gradient(145deg,#dfe3e8,#8e959c)}.pd-p3 .pd-av{background:linear-gradient(145deg,#e7ad7e,#a5652f)}
 .pd-nm{font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere;line-height:1.2}
@@ -360,6 +360,28 @@ async function loadQuiet(p) {
   return results;
 }
 
+// Своя медаль (одинаково на всех устройствах): синяя лента + диск с цифрой
+const MEDAL_C = [
+  { a: '#ffd75e', b: '#e8a317', c: '#f5b922', t: '#c98a0c' },
+  { a: '#eef0f3', b: '#a9b0b8', c: '#cfd4da', t: '#8e969e' },
+  { a: '#f7a86e', b: '#c8622a', c: '#e5823f', t: '#b0531f' }
+];
+function medalSvg(i) {
+  const c = MEDAL_C[i];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 132" width="100" height="132">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient></defs>
+  <path d="M22 2 H44 L58 50 L46 54 Z" fill="#5aaef5"/>
+  <path d="M78 2 H56 L42 50 L54 54 Z" fill="#1f6fd6"/>
+  <rect x="40" y="44" width="20" height="10" rx="4" fill="${c.b}"/>
+  <circle cx="50" cy="89" r="42" fill="url(#g)"/>
+  <circle cx="50" cy="89" r="32" fill="${c.c}"/>
+  <circle cx="50" cy="89" r="32" fill="none" stroke="${c.t}" stroke-opacity=".35" stroke-width="2"/>
+  <text x="50" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="46" fill="${c.t}">${i + 1}</text>
+</svg>`;
+}
+const medalSrc = i => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(medalSvg(i));
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+
 async function renderPodium() {
   const box = document.getElementById('podium');
   if (!box || PERIODS.length < 2) return;
@@ -374,7 +396,7 @@ async function renderPodium() {
     return;
   }
   const top = ranked.slice(0, 3), rest = ranked.slice(3);
-  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><div class="pd-medal">${['🥇', '🥈', '🥉'][i]}</div><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
+  const col = (r, i) => r ? `<div class="pd-col pd-p${i + 1}"><img class="pd-medal" alt="${i + 1} место" src="${medalSrc(i)}"><div class="pd-nm">${esc(r.name)}</div><div class="pd-sc">${ptsText(r.total)}</div><div class="pd-bar">${i + 1}</div></div>` : '<div class="pd-col"></div>';
   box.innerHTML = `<div class="pd-box">
     <h2>🏆 Победители прошлой недели</h2>
     <div class="pd-sub">${dates}</div>
@@ -444,7 +466,7 @@ async function drawPodiumImage(top, rest, dates) {
     x.fillStyle = '#6b6b70'; x.font = `500 38px ${FONT}`; x.fillText(ptsText(k.r.total), k.cx, yTop - 40);
     x.fillStyle = '#1d1d1f'; fitText(x, k.r.name, bw + 10, 54, 800); x.fillText(k.r.name, k.cx, yTop - 95);
     // медаль
-    x.font = `${k.i === 0 ? 150 : 125}px ${EMOJI}`; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 170);
+    try { const mw = k.i === 0 ? 118 : 100, mh = mw * 1.32; const im = await loadImg(medalSrc(k.i)); x.drawImage(im, k.cx - mw / 2, yTop - 150 - mh, mw, mh); } catch (e) {}
   }
   // пол
   const fg = x.createLinearGradient(0, base, 0, base + 26); fg.addColorStop(0, '#7a6a3a'); fg.addColorStop(1, '#5b4d25');
