@@ -57,7 +57,7 @@ button{cursor:pointer}
 .pd-col{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pd-av{position:relative;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .pd-p1 .pd-av{width:64px;height:64px;font-size:27px}
-.pd-medal{font-size:28px;line-height:1}
+.pd-medal{font-size:46px;line-height:1}.pd-p1 .pd-medal{font-size:58px}
 .pd-av i{position:absolute;right:-8px;bottom:-6px;font-style:normal;font-size:22px;line-height:1}
 .pd-p1 .pd-av{background:linear-gradient(145deg,#f7d96a,#c9a227)}.pd-p2 .pd-av{background:linear-gradient(145deg,#dfe3e8,#8e959c)}.pd-p3 .pd-av{background:linear-gradient(145deg,#e7ad7e,#a5652f)}
 .pd-nm{font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere;line-height:1.2}
@@ -444,7 +444,7 @@ async function drawPodiumImage(top, rest, dates) {
     x.fillStyle = '#6b6b70'; x.font = `500 38px ${FONT}`; x.fillText(ptsText(k.r.total), k.cx, yTop - 40);
     x.fillStyle = '#1d1d1f'; fitText(x, k.r.name, bw + 10, 54, 800); x.fillText(k.r.name, k.cx, yTop - 95);
     // медаль
-    x.font = `90px ${EMOJI}`; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 175);
+    x.font = `${k.i === 0 ? 150 : 125}px ${EMOJI}`; x.fillText(['🥇', '🥈', '🥉'][k.i], k.cx, yTop - 170);
   }
   // пол
   const fg = x.createLinearGradient(0, base, 0, base + 26); fg.addColorStop(0, '#7a6a3a'); fg.addColorStop(1, '#5b4d25');
